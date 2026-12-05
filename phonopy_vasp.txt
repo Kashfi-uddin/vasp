@@ -21,4 +21,11 @@ for dir in disp-*; do
     cd ..
 
     echo "$dir finished"
+
+phonopy -f disp-*/vasprun.xml
+phonopy --dim="1 1 1" -c POSCAR-unitcell band.conf
+phonopy-bandplot band.yaml -o phonon_band.png
+phonopy-bandplot --gnuplot band.yaml > phonon_dispersion.dat
+
+
 done
