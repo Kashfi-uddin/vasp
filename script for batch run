@@ -1,0 +1,89 @@
+# cp INCAR to all dir
+for d in */; do cp INCAR "$d"; done
+
+
+# cp POSCAR to all dir
+for f in *POSCAR.vasp; do
+    d="${f#Pristine }"
+    d="${d%%BrS*}"
+    [ -d "$d" ] && cp "$f" "$d/POSCAR"
+done
+
+
+# create POTCAR to all dir
+for d in */; do
+    [ -f "$d/POSCAR" ] || continue
+
+    elements=$(sed -n '6s/\r//g;6p' "$d/POSCAR")
+
+    : > "$d/POTCAR"
+
+    for el in $elements; do
+        case "$el" in
+            K)  el="K_sv" ;;
+            Rb) el="Rb_sv" ;;
+        esac
+
+        if [ -f "$HOME/vasp/$el/POTCAR" ]; then
+            cat "$HOME/vasp/$el/POTCAR" >> "$d/POTCAR"
+        else
+            echo "ERROR: Missing $HOME/vasp/$el/POTCAR"
+        fi
+    done
+
+    echo "POTCAR generated for $d"
+done
+
+
+# check POTCAR and POSCAR sequence
+for d in */; do
+    [ -f "$d/POSCAR" ] && [ -f "$d/POTCAR" ] || continue
+
+    echo "========== $d =========="
+    echo "POSCAR elements:"
+    sed -n '6p' "$d/POSCAR" | tr -d '\r'
+
+    echo "POTCAR elements:"
+    grep TITEL "$d/POTCAR"
+done
+
+
+# create KPOINTS to all dir
+for d in */; do
+    [ -f "$d/POSCAR" ] || continue
+
+    echo "Running VASPKIT in $d"
+
+    (
+        cd "$d" || exit
+        printf "102\n1\n0.04\n" | vaspkit
+    )
+
+done
+
+
+# run all
+for d in */; do
+    [ -f "$d/INCAR" ] && [ -f "$d/POSCAR" ] && [ -f "$d/POTCAR" ] || continue
+
+    echo "Running VASP in $d"
+
+    (
+        cd "$d" || exit
+        mpirun -np 32 vasp_std
+    )
+
+    echo "Finished $d"
+done
+
+
+# cp all to band
+for d in */; do
+    [ -d "../band/$d" ] || continue
+
+    echo "Copying files to ../band/$d"
+
+    for f in POSCAR POTCAR KPOINTS CHGCAR WAVECAR; do
+        [ -f "$d/$f" ] && cp "$d/$f" "../band/$d"
+    done
+done
