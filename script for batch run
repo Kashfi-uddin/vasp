@@ -87,3 +87,20 @@ for d in */; do
         [ -f "$d/$f" ] && cp "$d/$f" "../band/$d"
     done
 done
+
+
+# band kpt
+for d in */; do
+    [ -f "$d/POSCAR" ] || continue
+
+    echo "========== $d =========="
+
+    (
+        cd "$d" || exit
+
+        printf "303\n" | vaspkit || exit 1
+
+        printf "251\n1\n0.05\n0.05\n" | vaspkit || exit 1
+    )
+
+done
