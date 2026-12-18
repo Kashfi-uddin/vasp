@@ -104,3 +104,30 @@ for d in */; do
     )
 
 done
+
+
+# extract electronic prop
+mkdir -p extracted
+
+for d in */; do
+    [ "$d" = "extracted/" ] && continue
+
+    compound="${d%/}"
+     for f in BAND.dat BAND_GAP KLABELS TDOS.dat; do
+        [ -f "$d/$f" ] || continue
+
+        filename=$(basename "$f")
+        cp "$d/$filename" "extracted/${compound}_${filename}"
+    done
+
+    for el in Br K Rb S; do
+        f="${d}PDOS_${el}.dat"
+
+        if [ -f "$f" ]; then
+            cp "$f" "extracted/${compound}_PDOS_${el}.dat"
+        fi
+    done
+
+    echo "Extracted PDOS: $compound"
+done
+
