@@ -131,3 +131,90 @@ for d in */; do
     echo "Extracted PDOS: $compound"
 done
 
+
+# extract optical prop
+mkdir -p extracted_optical
+
+for d in */; do
+    [ "$d" = "extracted_optical/" ] && continue
+
+    compound="${d%/}"
+
+    for f in \
+        ABSORPTION.dat \
+        REFLECTIVITY.dat \
+        REFRACTIVE.dat \
+        EXTINCTION.dat \
+        ENERGY_LOSS_SPECTRUM.dat \
+        OPTICAL_CONDUCTIVITY.dat \
+        OPTICAL_CONDUCTIVITY_IMAG.dat \
+        REAL.in \
+        IMAG.in
+    do
+        if [ -f "$d/$f" ]; then
+            cp "$d/$f" "extracted_optical/${compound}_${f}"
+        fi
+    done
+
+    echo "Extracted optical properties: $compound"
+done
+
+
+# extract aimd
+mkdir -p extracted_csv
+
+for d in */; do
+    [ -f "$d/OSZICAR" ] || continue
+
+    compound="${d%/}"
+
+    grep 'T=' "$d/OSZICAR" | awk '
+    BEGIN {
+        print "Time_ps,Potential_Energy_eV"
+    }
+    {
+        printf "%.3f,%.9f\n", $1*0.001, $7
+    }' > "$d/AIMD_energy.csv"
+
+    cp "$d/AIMD_energy.csv" "extracted_csv/${compound}_AIMD_energy.csv"
+
+    echo "Extracted: ${compound}_AIMD_energy.csv"
+done
+
+
+# extract tdep phonon
+for d in */; do
+    [ -f "$d/POSCAR" ] || continue
+
+    echo "========== Processing $d =========="
+
+    (
+        cd "$d" || exit 1
+
+        cp POSCAR infile.ucposcar
+        cp POSCAR infile.ssposcar
+
+        if [ -x ./tdep.sh ]; then
+            ./tdep.sh
+        else
+            echo "ERROR: tdep.sh not found or not executable in $d"
+            exit 1
+        fi
+    )
+
+    echo "Finished $d"
+done
+
+mkdir -p extracted_dispersion
+
+for d in */; do
+    compound="${d%/}"
+    src="${d}tdep_outputs/outfile.dispersion_relations"
+
+    if [ -f "$src" ]; then
+        cp "$src" "extracted_dispersion/${compound}_dispersion_relations"
+        echo "Extracted: $compound"
+    else
+        echo "MISSING: $compound"
+    fi
+done
