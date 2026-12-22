@@ -22,6 +22,7 @@ for d in */; do
         case "$el" in
             K)  el="K_sv" ;;
             Rb) el="Rb_sv" ;;
+            Cs) el="Cs_sv" ;;
         esac
 
         if [ -f "$HOME/vasp/$el/POTCAR" ]; then
