@@ -121,7 +121,7 @@ for d in */; do
         cp "$d/$filename" "extracted/${compound}_${filename}"
     done
 
-    for el in Br K Rb S; do
+    for el in Br K Rb S Cs Ge I Na; do
         f="${d}PDOS_${el}.dat"
 
         if [ -f "$f" ]; then
